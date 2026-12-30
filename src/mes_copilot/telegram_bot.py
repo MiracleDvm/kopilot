@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 
 from .extractor import extract_visit
+from .google_sheets import GoogleSheetsError, append_to_configured_google_sheet
 from .storage import append_record
 
 CSV_PATH = Path(os.getenv("MES_CSV_PATH", "data/visits.csv"))
@@ -23,9 +24,15 @@ def _transcribe(audio_path: str) -> str:
     return " ".join(segment.text.strip() for segment in segments).strip()
 
 
-def _record_text(text: str) -> str:
+async def _record_text(text: str) -> str:
     record = extract_visit(text, mortality_threshold=MORTALITY_THRESHOLD)
     append_record(CSV_PATH, record)
+    try:
+        synced = await asyncio.to_thread(append_to_configured_google_sheet, record)
+    except GoogleSheetsError as error:
+        sync_status = f"\nCSV enregistré, mais échec Google Sheets : {error}"
+    else:
+        sync_status = "\nSynchronisé avec Google Sheets." if synced else ""
     response = (
         f"Visite enregistrée.\n"
         f"Commune : {record.commune or 'non détectée'}\n"
@@ -35,14 +42,14 @@ def _record_text(text: str) -> str:
     )
     if record.alert:
         response += f"\n⚠️ {record.alert}"
-    return response
+    return response + sync_status
 
 
 async def _handle_text(update, context) -> None:
     if update.effective_chat.id not in ALLOWED_CHAT_IDS:
         await update.message.reply_text("Accès non autorisé.")
         return
-    response = _record_text(update.message.text)
+    response = await _record_text(update.message.text)
     await update.message.reply_text(response)
 
 
@@ -63,7 +70,7 @@ async def _handle_voice(update, context) -> None:
     if not text:
         await update.message.reply_text("Je n'ai pas pu transcrire cet audio. Réessayez.")
         return
-    await update.message.reply_text(_record_text(text))
+    await update.message.reply_text(await _record_text(text))
 
 
 def main() -> None:
@@ -92,7 +99,8 @@ def main() -> None:
     async def start(update, context) -> None:
         await update.message.reply_text(
             "Envoyez un compte-rendu écrit ou une note vocale en français. "
-            "Les visites sont enregistrées dans le CSV local."
+            "Les visites sont enregistrées dans le CSV local et dans Google Sheets "
+            "si cette option est configurée."
         )
 
     application.add_handler(CommandHandler("start", start))

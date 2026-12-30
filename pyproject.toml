@@ -13,6 +13,7 @@ dependencies = []
 [project.optional-dependencies]
 bot = ["python-telegram-bot>=21,<23"]
 audio = ["faster-whisper>=1.0,<2"]
+sheets = ["google-auth>=2.29,<3", "requests>=2.31,<3"]
 test = ["pytest>=8,<10"]
 
 [project.scripts]

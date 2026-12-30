@@ -3,6 +3,7 @@ import json
 import sys
 
 from .extractor import extract_visit
+from .google_sheets import GoogleSheetsError, append_to_configured_google_sheet
 from .storage import append_record
 
 
@@ -26,6 +27,12 @@ def main() -> None:
         parser.error(str(error))
     append_record(args.csv, record)
     print(json.dumps(record.to_dict(), ensure_ascii=False, indent=2))
+    try:
+        if append_to_configured_google_sheet(record):
+            print("Visite synchronisée avec Google Sheets.")
+    except GoogleSheetsError as error:
+        print(f"CSV enregistré, mais échec de synchronisation Google Sheets : {error}", file=sys.stderr)
+        raise SystemExit(1) from error
     if record.alert:
         print(record.alert, file=sys.stderr)
 
