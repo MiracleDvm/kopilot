@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "technoserve-me-copilot"
+version = "0.1.0"
+description = "Copilote local de suivi-évaluation pour les comptes-rendus de terrain"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+bot = ["python-telegram-bot>=21,<23"]
+audio = ["faster-whisper>=1.0,<2"]
+test = ["pytest>=8,<10"]
+
+[project.scripts]
+mes-copilot = "mes_copilot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
